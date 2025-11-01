@@ -34,6 +34,6 @@ const nav = [
 // Hide navbar on login & register pages
 const showNavbar = computed(() => {
   // Check if the current route is neither login nor register
-  return route.path !== "/login" && route.path !== "/register" && route.path !== "/";
+  return route.path !== "/login" && route.path !== "/register" && route.path !== "/" && route.path !== "/admin-dashboard";
 });
 </script>

@@ -1,171 +1,160 @@
 <template>
   <div
-    class="flex flex-col items-center justify-center h-screen px-6 text-center bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 animate-fade-in"
+    class="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 animate-fade-in"
   >
-    <h1 class="text-2xl font-semibold mb-6">Welcome Back</h1>
+    <h1 class="text-3xl font-bold mb-6 text-center text-yellow-400">Sign In</h1>
 
-    <!-- Email/Password Login -->
-    <form class="w-full max-w-sm space-y-4" @submit.prevent="handleLogin">
-      <input
-        type="email"
-        placeholder="Email"
-        v-model="email"
-        required
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm 
-               focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-      <p class="text-gray-400 text-xs mt-1 mb-2">
-        <strong>Important:</strong> Use your university email address ending with
-        <span class="font-semibold">@carsu.edu.ph</span>. Personal emails such as Gmail or Yahoo will not be accepted.
-      </p>
-
-      <input
-        type="password"
-        placeholder="Password"
-        v-model="password"
-        required
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm 
-               focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-
-      <!-- User Type Dropdown -->
+    <!-- Role Selection -->
+    <div class="w-full max-w-sm mb-6">
+      <label class="block text-gray-300 mb-2 text-sm font-medium text-left">
+        Select Your Role
+      </label>
       <select
-        v-model="userType"
+        v-model="role"
         required
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm 
-               focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
+        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm text-gray-200 
+               focus:ring-2 focus:ring-yellow-400 outline-none transition duration-300 hover:border-yellow-400"
       >
         <option value="" disabled>Select Your Role</option>
-        <option value="university member">University Member</option>
-        <option value="osas">OSAS Staff</option>
+        <option value="university_member">University Member</option>
         <option value="security">Security Staff</option>
       </select>
-
-      <button
-        type="submit"
-        class="w-full py-3 rounded-xl bg-brand-yellow text-black font-medium 
-               transition duration-300 transform hover:bg-yellow-400 hover:scale-105"
-      >
-        Log In
-      </button>
-    </form>
-
-    <!-- OR Separator -->
-    <div class="flex items-center w-full max-w-sm my-6">
-      <hr class="flex-grow border-gray-700" />
-      <span class="mx-2 text-gray-400 text-sm">OR</span>
-      <hr class="flex-grow border-gray-700" />
     </div>
 
-    <!-- Google OAuth via Supabase -->
-    <button
-      @click="handleGoogleLogin"
-      class="w-full max-w-sm py-3 rounded-xl bg-white text-gray-800 font-medium transition duration-300 
-             transform hover:bg-gray-200 hover:scale-105 flex items-center justify-center gap-2"
+    <!-- Important Notice -->
+    <div
+      class="bg-gray-800 text-gray-200 text-sm p-3 rounded-md mb-6 border-l-4 border-yellow-400 max-w-sm w-full"
     >
-      <img
-        src="https://www.svgrepo.com/show/475656/google-color.svg"
-        alt="Google"
-        class="w-5 h-5"
-      />
-      Continue with Google
-    </button>
+      <p class="font-semibold">Important:</p>
+      <ul class="list-disc ml-5 mt-1">
+        <li>Only university-issued email addresses are accepted.</li>
+        <li>
+          Your email must end with <span class="font-semibold">@carsu.edu.ph</span>.
+        </li>
+      </ul>
+    </div>
+
+    <!-- Google Sign-In Button Wrapper -->
+    <div class="relative w-full max-w-sm">
+      <div id="googleSignInButton" class="w-full"></div>
+      <div
+        v-if="!role"
+        class="absolute inset-0 bg-transparent cursor-not-allowed flex items-center justify-center"
+        @click="showRoleError"
+      ></div>
+    </div>
+
+    <!-- Feedback Message -->
+    <p v-if="errorMessage" class="mt-4 text-red-500 font-medium text-sm max-w-sm text-center">
+      {{ errorMessage }}
+    </p>
 
     <p class="mt-4 text-gray-400 text-sm">
       Don’t have an account?
-      <RouterLink to="/register" class="text-brand-yellow hover:underline">
+      <router-link to="/register" class="text-yellow-400 hover:underline">
         Register
-      </RouterLink>
+      </router-link>
     </p>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+/* global google */
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { supabase } from '../config/supabaseClient.js'
+import { jwtDecode } from 'jwt-decode'
 
 const router = useRouter()
-const email = ref('')
-const password = ref('')
-const userType = ref('')
+const role = ref('')
+const errorMessage = ref('')
+let clientId = ''
 
-/**
- * Handle Email/Password Login
- */
-const handleLogin = async () => {
-  if (!userType.value) return alert('Please select your role!')
-  if (!email.value.endsWith('@carsu.edu.ph'))
-    return alert('Please use a valid university email ending with @carsu.edu.ph!')
+const showRoleError = () => {
+  errorMessage.value = 'Please select your role before logging in with Google.'
+}
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.value,
-    password: password.value,
-  })
+// Initialize Google Sign-In
+onMounted(async () => {
+  try {
+    const res = await fetch('http://localhost:5000/api/auth/google-client-id')
+    const data = await res.json()
+    clientId = data.clientId
 
-  if (error) {
-    alert(error.message)
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.onload = () => {
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredentialResponse,
+      })
+
+      google.accounts.id.renderButton(
+        document.getElementById('googleSignInButton'),
+        {
+          theme: 'outline',
+          size: 'large',
+          width: '300',
+          shape: 'rectangular',
+          text: 'continue_with',
+        }
+      )
+    }
+    document.head.appendChild(script)
+  } catch (err) {
+    console.error('Failed to initialize Google Sign-In:', err)
+    errorMessage.value = 'Failed to load Google Sign-In.'
+  }
+})
+
+const handleCredentialResponse = async (response) => {
+  errorMessage.value = ''
+
+  if (!role.value) {
+    showRoleError()
     return
   }
 
-  const user = data.user
-  if (!user) return alert('Login failed. Please try again.')
+  const googleToken = response.credential // Google ID token
 
-  // Get role from Supabase profile
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
+  try {
+    const res = await fetch('http://localhost:5000/api/auth/google-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: googleToken, role: role.value }),
+    })
 
-  if (profileError || !profile) return alert('Profile not found or database error.')
+    const data = await res.json()
 
-  // Check if selected role matches database role
-  if (profile.role !== userType.value) {
-    return alert(
-      `Selected role "${userType.value}" does not match your account role "${profile.role}".`
-    )
-  }
+    if (!res.ok) {
+      errorMessage.value = data.error || 'Sign-in failed'
+      return
+    }
 
-  redirectBasedOnRole(profile.role)
-}
+    const appToken = data.token // ← your backend’s JWT
+    const user = data.user
 
-/**
- * Handle Google OAuth Login
- */
-const handleGoogleLogin = async () => {
-  if (!userType.value) {
-    alert('Please select your role first!')
-    return
-  }
+    if (!appToken || !user) {
+      errorMessage.value = 'Invalid server response.'
+      return
+    }
 
-  // Sign in with Google OAuth and pass selected role via query param
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback?role=${encodeURIComponent(userType.value)}`,
-    },
-  })
+    // Decode JWT to check claims (optional)
+    const decoded = jwtDecode(appToken)
+    console.log('Decoded token:', decoded)
 
-  if (error) alert(error.message)
-}
+    // ✅ Store app token and user details locally
+    localStorage.setItem('token', appToken)
+    localStorage.setItem('user', JSON.stringify(user))
 
-/**
- * Redirect based on role
- */
-function redirectBasedOnRole(role) {
-  switch (role) {
-    case 'university member':
-      router.push('/userdashboard')
-      break
-    case 'osas':
-      router.push('/osas-dashboard')
-      break
-    case 'security':
-      router.push('/security-dashboard')
-      break
-    default:
-      router.push('/login')
+    // Redirect based on the stored user role
+    if (user.role === 'university_member') router.push('/userdashboard')
+    else if (user.role === 'security') router.push('/security-dashboard')
+    else router.push('/login')
+  } catch (err) {
+    console.error(err)
+    errorMessage.value = 'Login failed. Try again.'
   }
 }
 </script>

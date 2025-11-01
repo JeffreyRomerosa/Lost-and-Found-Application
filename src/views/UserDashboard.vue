@@ -25,16 +25,15 @@
             />
           </svg>
 
-          <!-- Notification Badge -->
           <span
-            v-if="notificationCount > 0"
+            v-if="unreadNotificationCount > 0"
             class="absolute top-1 right-1 bg-red-600 text-white text-xs rounded-full px-2 py-0.5 font-bold"
           >
-            {{ notificationCount }}
+            {{ unreadNotificationCount }}
           </span>
         </button>
 
-        <!-- Notification Dropdown -->
+        <!-- Notifications Dropdown -->
         <div
           v-if="showNotifications"
           class="absolute right-0 mt-2 w-80 bg-yellow-100 rounded-xl shadow-lg z-50"
@@ -44,25 +43,38 @@
               Notifications
             </h2>
           </div>
+
           <ul v-if="notifications.length > 0">
             <li
-              v-for="(notif, index) in notifications"
-              :key="index"
-              class="text-yellow-900 py-2 px-4 border-b border-yellow-300 flex items-center justify-between"
+              v-for="notif in notifications"
+              :key="notif.id"
+              class="text-yellow-900 py-3 px-4 border-b border-yellow-300"
             >
-              <span>
-                Match Found: <strong>{{ notif.name }}</strong>
-                <span v-if="notif.brand">({{ notif.brand }})</span>
-                - Color: {{ notif.color }}
-              </span>
+              <p class="font-medium mb-1">{{ notif.message }}</p>
+              <div class="flex items-start gap-2 mt-2">
+                <img
+                  v-if="notif.display_image"
+                  :src="`http://localhost:5000${notif.display_image}`"
+                  alt="Matched item"
+                  class="w-10 h-10 object-cover rounded border"
+                />
+                <div class="text-sm">
+                  <p><strong>{{ notif.display_name }}</strong></p>
+                  <p v-if="notif.display_student_id">
+                    ID: {{ notif.display_student_id }}
+                  </p>
+                  <p>Location: {{ notif.matched_location || "N/A" }}</p>
+                </div>
+              </div>
               <button
                 @click="viewMatchDetails(notif)"
-                class="ml-2 px-3 py-1 rounded bg-yellow-400 text-black font-semibold hover:bg-yellow-500 transition"
+                class="mt-2 px-3 py-1 text-xs rounded bg-yellow-400 text-black font-semibold hover:bg-yellow-500 transition"
               >
-                View
+                View Details
               </button>
             </li>
           </ul>
+
           <div v-else class="p-4 text-yellow-900 text-center">
             No new notifications.
           </div>
@@ -73,14 +85,14 @@
       <div class="relative">
         <button
           @click="showProfileMenu = !showProfileMenu"
-          class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shadow-lg hover:bg-blue-700 transition"
+          class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shadow-lg hover:bg-blue-700 transition overflow-hidden border-2 border-yellow-400"
           title="Profile"
         >
-          <template v-if="user && user.picture">
+          <template v-if="user && user.profile_picture">
             <img
-              :src="user.picture"
+              :src="user.profile_picture"
               alt="Profile"
-              class="w-12 h-12 rounded-full"
+              class="w-full h-full object-cover rounded-full"
             />
           </template>
           <template v-else>
@@ -90,7 +102,6 @@
           </template>
         </button>
 
-        <!-- Profile Dropdown -->
         <div
           v-if="showProfileMenu"
           class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg z-50"
@@ -98,7 +109,7 @@
           <ul>
             <li>
               <button
-                @click="$router.push('/profile')"
+                @click="goToProfile"
                 class="w-full text-left px-4 py-2 hover:bg-blue-100 flex items-center space-x-2"
               >
                 <svg
@@ -136,10 +147,7 @@
     </h1>
 
     <!-- Dashboard Sections -->
-    <div
-      class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-6xl px-6"
-    >
-      <!-- Pending Reports -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-6xl px-6">
       <div class="bg-gray-900 rounded-xl p-6 shadow-lg">
         <h2 class="text-lg font-semibold text-white mb-4">Pending Reports</h2>
         <ul>
@@ -153,7 +161,6 @@
         </ul>
       </div>
 
-      <!-- Claimed Items -->
       <div class="bg-gray-900 rounded-xl p-6 shadow-lg">
         <h2 class="text-lg font-semibold text-white mb-4">Claimed Items</h2>
         <ul>
@@ -162,7 +169,7 @@
             :key="index"
             class="text-gray-300 py-2 border-b border-gray-800"
           >
-            {{ item.type }}: {{ item.name }} - {{ item.status }}
+            {{ item.type }}: {{ item.name }} - {{ item.user_claim_status }}
           </li>
         </ul>
       </div>
@@ -178,77 +185,80 @@
       </button>
 
       <button
-        @click="showImageSearch = true"
+        @click="$router.push('/search')"  
         class="w-full py-3 rounded-xl bg-blue-500 text-white font-semibold hover:bg-blue-600 transition"
       >
         Search by Image
       </button>
     </div>
 
-    <!-- Image Search Modal -->
+    <!-- 🟩 UPDATED Match Details Modal -->
     <div
-      v-if="showImageSearch"
-      class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
+      v-if="selectedMatch"
+      class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4"
     >
-      <div class="bg-gray-900 rounded-xl p-6 w-full max-w-2xl relative">
-        <h2 class="text-xl font-semibold text-yellow-400 mb-4 text-center">
-          Search Item by Image (Concept)
-        </h2>
+      <div class="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-2xl">
+        <div class="p-5">
+          <h3 class="text-xl font-bold text-gray-800 mb-3">Match Found!</h3>
+          <p class="text-gray-600 mb-2">{{ selectedMatch.message }}</p>
 
-        <input
-          type="file"
-          accept="image/*"
-          @change="handleImageUpload"
-          class="block w-full text-gray-200 mb-4"
-        />
-
-        <div v-if="previewImage" class="mb-4 text-center">
-          <img
-            :src="previewImage"
-            alt="Preview"
-            class="mx-auto max-h-48 rounded-lg shadow-md"
-          />
-        </div>
-
-        <button
-          @click="fetchFoundItems"
-          class="w-full py-3 rounded-xl bg-yellow-500 text-black font-semibold hover:bg-yellow-600 transition"
-        >
-          Search (Concept)
-        </button>
-
-        <!-- Results -->
-        <div v-if="foundItems.length > 0" class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div
-            v-for="(item, index) in foundItems"
-            :key="index"
-            class="bg-gray-800 rounded-lg p-4 shadow-lg"
-          >
+          <div class="flex flex-col items-center mb-4">
             <img
-              :src="item.image_url"
-              alt="Found Item"
-              class="w-full h-40 object-cover rounded-lg mb-2"
+              v-if="selectedMatch.display_image"
+              :src="`http://localhost:5000${selectedMatch.display_image}`"
+              alt="Matched item"
+              class="w-32 h-32 object-cover rounded-lg border mb-3"
             />
-            <h3 class="text-yellow-400 font-semibold">{{ item.name }}</h3>
-            <p class="text-gray-300 text-sm">Category: {{ item.category }}</p>
-            <p class="text-gray-400 text-sm">Location: {{ item.location }}</p>
+            <p class="font-semibold text-gray-800">
+              {{ selectedMatch.display_name }}
+            </p>
+            <p
+              v-if="selectedMatch.display_student_id"
+              class="text-gray-600"
+            >
+              Student ID: {{ selectedMatch.display_student_id }}
+            </p>
+            <p class="text-sm text-gray-500">
+              Location: {{ selectedMatch.matched_location || "N/A" }}
+            </p>
+            <p class="text-sm text-gray-500">
+              Status:
+              {{ selectedMatch.matched_status?.replace(/_/g, " ") ||
+                "In Security Custody" }}
+            </p>
           </div>
+
+          <!-- 🟩 Claim Item Button -->
+          <div class="flex justify-center mb-3">
+            <button
+              @click="claimItem(selectedMatch)"
+              :disabled="claiming"
+              class="px-5 py-2 rounded-lg font-semibold transition"
+              :class="claiming ? 'bg-gray-400 text-white' : 'bg-green-600 hover:bg-green-700 text-white'"
+            >
+              {{ claiming ? 'Submitting...' : 'Claim this Item' }}
+            </button>
+          </div>
+
+          <p class="text-xs text-gray-500 text-center">
+            This item is currently in the Security Office.
+          </p>
         </div>
 
-        <button
-          @click="closeImageSearch"
-          class="absolute top-3 right-3 text-gray-400 hover:text-white text-xl font-bold"
-        >
-          ✕
-        </button>
+        <div class="bg-gray-50 px-5 py-3 text-right">
+          <button
+            @click="closeMatchModal"
+            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { supabase } from "@/config/supabaseClient"; // adjust import path as needed
-
 export default {
   name: "UserDashboard",
   data() {
@@ -257,73 +267,152 @@ export default {
       showProfileMenu: false,
       notifications: [],
       user: null,
-      reports: [
-        { type: "Lost", name: "Black Wallet", status: "Pending" },
-        { type: "Found", name: "Blue Umbrella", status: "Pending" },
-      ],
-      claimedItems: [{ type: "Lost", name: "ID Card", status: "Claimed" }],
+      reports: [],
+      claimedItems: [],
       showImageSearch: false,
-      previewImage: null,
-      foundItems: [],
+      selectedMatch: null,
+      claiming: false,
     };
   },
   computed: {
-    notificationCount() {
-      return this.notifications.length;
+    unreadNotificationCount() {
+      return this.notifications.filter((n) => !n.is_read).length;
     },
     profileInitial() {
-      if (this.user && this.user.name)
-        return this.user.name[0].toUpperCase();
+      if (this.user && this.user.full_name)
+        return this.user.full_name[0].toUpperCase();
       return "U";
     },
   },
   methods: {
-    toggleNotifications() {
+    async toggleNotifications() {
       this.showNotifications = !this.showNotifications;
-      if (this.showNotifications) this.loadMatches();
+      if (this.showNotifications) await this.loadNotifications();
     },
+
+    async loadNotifications() {
+      try {
+        const user = JSON.parse(localStorage.getItem("user"));
+        if (!user?.id) return console.warn("⚠️ No logged-in user found.");
+
+        const res = await fetch(
+          `http://localhost:5000/api/notifications/${user.id}`
+        );
+        if (!res.ok) throw new Error("Failed to fetch notifications");
+
+        const data = await res.json();
+
+        // ✅ Make sure to include the correct item_id from backend
+        this.notifications = data.map((n) => ({
+          id: n.id,                  // Notification ID
+          item_id: n.item_id,         // The actual item ID for claim
+          message:
+            n.category?.toLowerCase() === "id"
+              ? `A match for your lost Student ID (${n.display_student_id || "Unknown"}) has been found!`
+              : `A match for your lost "${n.display_name}" has been found!`,
+          display_image: n.display_image,
+          display_name: n.display_name,
+          display_student_id: n.display_student_id,
+          matched_location: n.matched_location || "N/A",
+          matched_status: n.matched_status || "in_security_custody",
+          is_read: n.is_read,
+          created_at: new Date(n.created_at).toLocaleString(),
+          category: n.category,
+        }));
+      } catch (err) {
+        console.error("❌ Error loading notifications:", err);
+      }
+    },
+
     viewMatchDetails(match) {
-      localStorage.setItem("selectedMatch", JSON.stringify(match));
-      this.$router.push("/match-details");
+      this.selectedMatch = match;
     },
+
+    closeMatchModal() {
+      this.selectedMatch = null;
+    },
+
+    async claimItem(match) {
+      try {
+        const confirmClaim = confirm(`Are you sure you want to claim "${match.display_name}"?`);
+        if (!confirmClaim) return;
+
+        this.claiming = true;
+        const user = JSON.parse(localStorage.getItem("user"));
+        if (!user?.id) throw new Error("User not logged in!");
+
+        // ✅ Always use match.item_id for the foreign key
+        console.log("➡️ Sending claim request with data:", {
+          user_id: user.id,
+          item_id: match.item_id,      // Correct item ID
+          notification_id: match.id,   // Notification ID
+        });
+
+        const res = await fetch(`http://localhost:5000/api/claims`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: user.id,
+            item_id: match.item_id,    // Correct
+            notification_id: match.id, // Correct
+          }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.message || "Failed to submit claim request");
+
+        console.log("✅ Claim stored successfully:", data);
+        alert("✅ Claim request submitted for review.");
+
+        this.closeMatchModal();
+        this.loadNotifications();
+      } catch (err) {
+        console.error("❌ Claim failed:", err.message);
+        alert(`❌ Claim failed: ${err.message}`);
+      } finally {
+        this.claiming = false;
+      }
+    },
+
+    goToProfile() {
+      this.showProfileMenu = false;
+      this.$router.push("/profile");
+    },
+
     logout() {
-      localStorage.removeItem("user");
-      localStorage.removeItem("matches");
+      localStorage.clear();
       this.$router.push("/login");
     },
-    loadMatches() {
-      const matches = JSON.parse(localStorage.getItem("matches")) || [];
-      this.notifications = matches.map((m) => ({
-        name: m.name || "Unnamed",
-        brand: m.brand || "",
-        color: m.color || "N/A",
-        location: m.location || "Unknown",
-        description: m.description || "",
-      }));
-    },
-    handleImageUpload(e) {
-      const file = e.target.files[0];
-      if (file) this.previewImage = URL.createObjectURL(file);
-    },
-    async fetchFoundItems() {
-      // Concept: Fetch all "found" items (AI filter will be added later)
-      const { data, error } = await supabase
-        .from("items")
-        .select("*")
-        .eq("type", "found");
-      if (error) console.error(error);
-      else this.foundItems = data;
-    },
-    closeImageSearch() {
-      this.showImageSearch = false;
-      this.previewImage = null;
-      this.foundItems = [];
+
+    async fetchUserData() {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("Missing authentication token");
+
+        const res = await fetch("http://localhost:5000/api/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!res.ok) throw new Error("Failed to fetch user data");
+
+        const data = await res.json();
+        if (data.profile_picture)
+          data.profile_picture = `http://localhost:5000${data.profile_picture.replace(
+            /^\/?uploads\//,
+            "/uploads/"
+          )}`;
+        this.user = data;
+      } catch (err) {
+        console.error("Fetch user data error:", err);
+        localStorage.clear();
+        this.$router.push("/login");
+      }
     },
   },
   mounted() {
-    this.loadMatches();
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) this.user = JSON.parse(storedUser);
+    this.fetchUserData();
+    this.loadNotifications();
   },
 };
 </script>

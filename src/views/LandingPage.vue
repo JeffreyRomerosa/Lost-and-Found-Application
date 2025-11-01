@@ -37,11 +37,20 @@
 
       <!-- Call to Action -->
       <RouterLink
-        to="/login"
+        to="/dev-login"
         class="mt-8 px-6 py-3 sm:px-8 sm:py-3.5 bg-brand-yellow text-black font-semibold rounded-xl
                hover:bg-yellow-400 transition duration-300 transform hover:scale-105 shadow-lg"
       >
-        Get Started
+        🚀 Quick Login (Email + Password)
+      </RouterLink>
+
+      <!-- Google OAuth Login (Secondary) -->
+      <RouterLink
+        to="/login"
+        class="mt-4 px-6 py-3 sm:px-8 sm:py-3.5 bg-green-600 text-white font-semibold rounded-xl
+               hover:bg-green-500 transition duration-300 transform hover:scale-105 shadow-lg"
+      >
+        Google OAuth Login
       </RouterLink>
     </main>
 

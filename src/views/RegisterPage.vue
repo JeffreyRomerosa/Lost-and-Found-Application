@@ -2,263 +2,217 @@
   <div
     class="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 animate-fade-in"
   >
-    <h2 class="text-2xl font-semibold mb-6 text-center">Create Account</h2>
+    <h1 class="text-2xl font-semibold mb-6 text-center text-gray-100">
+      Register
+    </h1>
 
-    <!-- Email/Password Registration -->
-    <form class="w-full max-w-sm space-y-4" @submit.prevent="handleRegister">
-
-      <!-- University Email Notice -->
-      <div class="bg-gray-800 text-gray-200 text-sm p-3 rounded-md mb-2 border-l-4 border-brand-yellow">
-        <p class="font-semibold">Important:</p>
-        <ul class="list-disc ml-5 mt-1">
-          <li>Only university-issued email addresses are accepted for registration.</li>
-          <li>Your email must end with <span class="font-semibold">@carsu.edu.ph</span>.</li>
-          <li>Personal emails such as Gmail, Yahoo, or others are not allowed.</li>
-          <li>This ensures proper verification and secure access to the Lost and Found System.</li>
-        </ul>
-      </div>
-
-      <input
-        type="text"
-        placeholder="Full Name"
-        v-model="fullName"
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-
-      <input
-        type="email"
-        placeholder="Email"
-        v-model="email"
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-
-      <input
-        type="password"
-        placeholder="Password"
-        v-model="password"
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-
-      <input
-        type="password"
-        placeholder="Confirm Password"
-        v-model="confirmPassword"
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      />
-
-      <!-- User Type Dropdown -->
-      <select
-        v-model="userType"
-        required
-        class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-sm focus:ring-2 focus:ring-brand-yellow outline-none transition duration-300 hover:border-brand-yellow"
-      >
-        <option value="" disabled>Select Your Role</option>
-        <option value="university member">University Member</option>
-        <option value="osas">OSAS Staff</option>
-        <option value="security">Security Staff</option>
-      </select>
-
-      <!-- Terms & Conditions Checkbox -->
-      <div class="flex items-center space-x-2">
-        <input
-          type="checkbox"
-          v-model="agreedToTerms"
-          id="terms"
-          class="accent-brand-yellow"
-        />
-        <label for="terms" class="text-gray-400 text-sm">
-          I agree to the
-          <span
-            class="text-brand-yellow cursor-pointer hover:underline"
-            @click="showTermsModal = true"
-            >Terms and Conditions</span
-          >
-        </label>
-      </div>
-
-      <button
-        type="submit"
-        class="w-full py-3 rounded-xl bg-brand-yellow text-black font-medium transition duration-300 transform hover:bg-yellow-400 hover:scale-105"
-      >
-        Register
-      </button>
-    </form>
-
-    <!-- OR -->
-    <div class="flex items-center w-full max-w-sm my-6">
-      <hr class="flex-grow border-gray-700" />
-      <span class="mx-2 text-gray-400 text-sm">OR</span>
-      <hr class="flex-grow border-gray-700" />
+    <!-- Note box -->
+    <div
+      class="bg-gray-800 text-gray-200 text-sm p-3 rounded-md mb-6 border-l-4 border-yellow-400 max-w-sm w-full"
+    >
+      <p class="font-semibold">Note:</p>
+      <p class="mt-1">
+        All new users are registered as
+        <span class="text-yellow-400 font-semibold">University Members</span> by
+        default.
+      </p>
     </div>
 
-    <!-- Google OAuth Sign-In Button -->
-    <button
-      type="button"
-      @click="handleGoogleSignIn"
-      class="w-full max-w-sm py-3 rounded-xl bg-white text-gray-800 font-semibold transition duration-300 transform hover:bg-gray-200 hover:scale-105 flex items-center justify-center gap-2"
-    >
-      <img
-        src="https://www.svgrepo.com/show/475656/google-color.svg"
-        alt="Google"
-        class="w-5 h-5"
+    <!-- Terms and Conditions Checkbox -->
+    <div class="flex items-start space-x-2 max-w-sm mb-4 text-gray-300 text-sm">
+      <input
+        id="terms"
+        type="checkbox"
+        v-model="acceptedTerms"
+        class="mt-1 w-4 h-4 accent-yellow-400"
       />
-      Continue with Google
-    </button>
+      <label for="terms" class="leading-tight">
+        I agree to the
+        <button
+          type="button"
+          @click="showModal = true"
+          class="text-yellow-400 hover:underline font-semibold"
+        >
+          Terms and Conditions
+        </button>
+        and Privacy Policy.
+      </label>
+    </div>
 
-    <p class="mt-4 text-gray-400">
-      Already have an account?
-      <router-link to="/login" class="text-brand-yellow hover:underline"
-        >Log In</router-link
-      >
+    <!-- Google Sign-Up Button -->
+    <div
+      id="googleSignUpButton"
+      class="w-full max-w-sm transition-opacity"
+      :class="{ 'opacity-40 pointer-events-none': !acceptedTerms }"
+    ></div>
+
+    <!-- Warning -->
+    <p
+      v-if="!acceptedTerms"
+      class="mt-2 text-xs text-red-400 text-center max-w-sm"
+    >
+      Please accept the Terms and Conditions before signing up.
     </p>
 
-    <!-- Terms & Conditions Modal -->
-    <div
-      v-if="showTermsModal"
-      class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
-    >
-      <div class="bg-gray-900 p-6 rounded-xl max-w-lg w-full max-h-[80vh] overflow-y-auto">
-        <h3 class="text-xl font-semibold mb-4 text-white">Terms and Conditions</h3>
-        <div class="bg-gray-100 rounded p-4 mb-4 text-gray-800 text-sm">
-          <h2 class="font-bold mb-2">Terms and Conditions</h2>
-          <p>
-            By registering for the Lost and Found System, you agree to use this platform solely for reporting, searching, and claiming lost or found items within the institution. You understand that:
-          </p>
-          <ul class="list-disc ml-6 my-2">
-            <li>All information you provide must be accurate and truthful to facilitate proper matching and item recovery.</li>
-            <li>Personal data submitted will be used only for identification, notification, and verification purposes related to lost and found transactions.</li>
-            <li>Found items must be physically delivered to the designated office (OSAS for Student IDs, Security Office for general items) for secure storage and claiming.</li>
-            <li>Claimants must present valid identification and supporting evidence when retrieving items.</li>
-            <li>The institution is not liable for items lost, damaged, or unclaimed beyond the prescribed holding period.</li>
-            <li>Any misuse of the system, including false reporting or fraudulent claims, may result in account suspension and further disciplinary action.</li>
-          </ul>
-          <p>
-            By clicking "Register", you acknowledge and accept these terms and conditions.
-          </p>
-        </div>
-        <button
-          class="bg-brand-yellow text-black px-4 py-2 rounded-xl hover:bg-yellow-400"
-          @click="showTermsModal = false"
+    <!-- Already have an account -->
+    <p class="mt-4 text-gray-400 text-sm">
+      Already have an account?
+      <router-link to="/login" class="text-yellow-400 hover:underline">
+        Sign In
+      </router-link>
+    </p>
+
+    <!-- Loading text -->
+    <p v-if="loading" class="mt-4 text-yellow-400 text-sm animate-pulse">
+      Setting up Google Sign-Up...
+    </p>
+
+    <!-- Modal -->
+    <transition name="fade">
+      <div
+        v-if="showModal"
+        class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4"
+      >
+        <div
+          class="bg-gray-900 text-gray-200 rounded-2xl shadow-lg max-w-lg w-full p-6 relative border border-yellow-500/20"
         >
-          Close
-        </button>
+          <h2 class="text-xl font-semibold text-yellow-400 mb-3">
+            Terms and Conditions
+          </h2>
+          <div class="text-sm space-y-3 max-h-80 overflow-y-auto pr-2">
+            <p>
+              Welcome to the <span class="font-semibold">AI-Powered Campus Lost and Found System</span>.
+              By creating an account, you agree to the responsible use of this platform for reporting
+              and retrieving lost items within the Caraga State University community.
+            </p>
+
+            <p>
+              This system uses <span class="text-yellow-400">AI image recognition</span> to match
+              found items with reported lost ones. Your data (including uploaded images and contact
+              information) will be securely processed and stored in accordance with our privacy
+              policy.
+            </p>
+
+            <p>
+              Users must not upload inappropriate content or impersonate others. Any abuse of the
+              system may result in account suspension or permanent ban.
+            </p>
+
+            <p>
+              By continuing, you consent to the use of your information for improving system accuracy,
+              research purposes, and record-keeping under Caraga State University’s data policies.
+            </p>
+          </div>
+
+          <!-- Close Button -->
+          <div class="mt-5 flex justify-end">
+            <button
+              @click="showModal = false"
+              class="px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-semibold rounded-lg"
+            >
+              Close
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </transition>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { supabase } from '../config/supabaseClient.js'
+/* global google */
+import { ref, onMounted } from "vue";
+import { useRouter } from "vue-router";
 
-const router = useRouter()
+const router = useRouter();
+const loading = ref(true);
+const acceptedTerms = ref(false);
+const showModal = ref(false);
 
-const fullName = ref('')
-const email = ref('')
-const password = ref('')
-const confirmPassword = ref('')
-const userType = ref('')
-const agreedToTerms = ref(false)
-const showTermsModal = ref(false)
-
-/**
- * Handle Email/Password Registration
- */
-const handleRegister = async () => {
-  if (!userType.value) return alert('Please select your role!')
-  if (!agreedToTerms.value) return alert('You must agree to Terms and Conditions!')
-  if (!email.value.endsWith('@carsu.edu.ph'))
-    return alert('Please use a valid university email ending with @carsu.edu.ph!')
-  if (password.value !== confirmPassword.value)
-    return alert('Passwords do not match!')
-
-  const { data, error } = await supabase.auth.signUp({
-    email: email.value,
-    password: password.value,
-  })
-
-  if (error) {
-    alert(error.message)
-    return
+const handleCredentialResponse = async (response) => {
+  if (!acceptedTerms.value) {
+    alert("Please agree to the Terms and Conditions first.");
+    return;
   }
 
-  const user = data.user
-  if (user) {
-    await supabase.from('profiles').insert([
-      {
-        id: user.id,
-        full_name: fullName.value,
-        role: userType.value,
-      },
-    ])
-    redirectBasedOnRole(userType.value)
+  const token = response.credential;
+  const role = "university_member"; // default role
+
+  try {
+    const res = await fetch("http://localhost:5000/api/auth/google-register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, role }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Registration failed");
+
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+
+    router.push("/userdashboard");
+  } catch (err) {
+    console.error("Registration error:", err);
+    alert(err.message || "Registration failed. Please try again.");
   }
-}
+};
 
-/**
- * Handle Google OAuth Login
- */
-const handleGoogleSignIn = async () => {
-  // Alert if no role selected
-  if (!userType.value) {
-    alert('Please select your role before continuing with Google.')
-    return
+onMounted(async () => {
+  try {
+    const res = await fetch("http://localhost:5000/api/auth/google-client-id");
+    const data = await res.json();
+    const clientId = data.clientId;
+
+    const initGoogleButton = () => {
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredentialResponse,
+      });
+      google.accounts.id.renderButton(
+        document.getElementById("googleSignUpButton"),
+        {
+          theme: "outline",
+          size: "large",
+          width: "300",
+          text: "signup_with",
+        }
+      );
+      loading.value = false;
+    };
+
+    if (
+      !document.querySelector('script[src="https://accounts.google.com/gsi/client"]')
+    ) {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initGoogleButton;
+      document.head.appendChild(script);
+    } else {
+      initGoogleButton();
+    }
+  } catch (err) {
+    console.error("Failed to initialize Google Sign-Up:", err);
+    alert("Failed to load Google Sign-Up. Please try again later.");
+    loading.value = false;
   }
-
-  const googleEmail = await getGoogleEmail()
-
-  if (!googleEmail.endsWith('@carsu.edu.ph')) {
-    alert('Please use your university (@carsu.edu.ph) email to register.')
-    return
-  }
-
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback`,
-    },
-  })
-
-  if (error) alert(error.message)
-}
-
-// Dummy function to simulate Google OAuth email retrieval
-const getGoogleEmail = async () => {
-  return 'user@carsu.edu.ph' // Replace with real OAuth email retrieval
-}
-
-/**
- * Redirect based on user role
- */
-function redirectBasedOnRole(role) {
-  switch (role) {
-    case 'university member':
-      router.push('/userdashboard')
-      break
-    case 'osas':
-      router.push('/osas-dashboard')
-      break
-    case 'security':
-      router.push('/security-dashboard')
-      break
-    default:
-      router.push('/userdashboard')
-  }
-}
+});
 </script>
 
 <style scoped>
-.g_id_signin {
-  margin-top: 20px;
-  display: inline-block;
-  text-align: center;
-  font-size: 14px;
-  padding: 12px;
-  background-color: #ffffff;
-  border-radius: 5px;
-  cursor: pointer;
-  border: 1px solid #ccc;
-  width: 100%;
+#googleSignUpButton {
+  display: flex;
+  justify-content: center;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>
